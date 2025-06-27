@@ -1,7 +1,11 @@
-#ifndef MsTimer2_h
-#define MsTimer2_h
+#ifndef MSTIMER2_H_
+#define MSTIMER2_H_
 
+#include <Arduino.h>
+#include <avr/io.h>
 #include <avr/interrupt.h>
+
+
 
 namespace MsTimer2 {
 	extern unsigned long msecs;
@@ -16,4 +20,6 @@ namespace MsTimer2 {
 	void _overflow();
 }
 
-#endif
+
+
+#endif	/* !MSTIMER2_H_ */

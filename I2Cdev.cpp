@@ -43,52 +43,54 @@ THE SOFTWARE.
 ===============================================
 */
 
-#include "./I2Cdev.h"
+#include "I2Cdev.h"
 
-#if I2CDEV_IMPLEMENTATION == I2CDEV_ARDUINO_WIRE
 
-    #ifdef I2CDEV_IMPLEMENTATION_WARNINGS
-        #if ARDUINO < 100
-            #warning Using outdated Arduino IDE with Wire library is functionally limiting.
-            #warning Arduino IDE v1.0.1+ with I2Cdev Fastwire implementation is recommended.
-            #warning This I2Cdev implementation does not support:
-            #warning - Repeated starts conditions
-            #warning - Timeout detection (some Wire requests block forever)
-        #elif ARDUINO == 100
-            #warning Using outdated Arduino IDE with Wire library is functionally limiting.
-            #warning Arduino IDE v1.0.1+ with I2Cdev Fastwire implementation is recommended.
-            #warning This I2Cdev implementation does not support:
-            #warning - Repeated starts conditions
-            #warning - Timeout detection (some Wire requests block forever)
-        #elif ARDUINO > 100
-            #warning Using current Arduino IDE with Wire library is functionally limiting.
-            #warning Arduino IDE v1.0.1+ with I2CDEV_BUILTIN_FASTWIRE implementation is recommended.
-            #warning This I2Cdev implementation does not support:
-            #warning - Timeout detection (some Wire requests block forever)
-        #endif
-    #endif
+#if (I2CDEV_IMPLEMENTATION == I2CDEV_ARDUINO_WIRE)
 
-#elif I2CDEV_IMPLEMENTATION == I2CDEV_BUILTIN_FASTWIRE
+#ifdef I2CDEV_IMPLEMENTATION_WARNINGS
+#if (ARDUINO < 100)
+#warning 'Using outdated Arduino IDE with Wire library is functionally limiting.'
+#warning 'Arduino IDE v1.0.1+ with I2Cdev Fastwire implementation is recommended.'
+#warning 'This I2Cdev implementation does not support:'
+#warning '- Repeated starts conditions'
+#warning '- Timeout detection (some Wire requests block forever)'
+#elif (ARDUINO == 100)
+#warning 'Using outdated Arduino IDE with Wire library is functionally limiting.'
+#warning 'Arduino IDE v1.0.1+ with I2Cdev Fastwire implementation is recommended.'
+#warning 'This I2Cdev implementation does not support:'
+#warning '- Repeated starts conditions'
+#warning '- Timeout detection (some Wire requests block forever)'
+#elif (ARDUINO > 100)
+#warning 'Using current Arduino IDE with Wire library is functionally limiting.'
+#warning 'Arduino IDE v1.0.1+ with I2CDEV_BUILTIN_FASTWIRE implementation is recommended.'
+#warning 'This I2Cdev implementation does not support:'
+#warning '- Timeout detection (some Wire requests block forever)'
+#endif	/* (ARDUINO > 100) */
+#endif	/* I2CDEV_IMPLEMENTATION_WARNINGS */
 
-    //#error The I2CDEV_BUILTIN_FASTWIRE implementation is known to be broken right now. Patience, Iago!
+#elif (I2CDEV_IMPLEMENTATION == I2CDEV_BUILTIN_FASTWIRE)
 
-#elif I2CDEV_IMPLEMENTATION == I2CDEV_BUILTIN_NBWIRE
+//#error The I2CDEV_BUILTIN_FASTWIRE implementation is known to be broken right now. Patience, Iago!
 
-    #ifdef I2CDEV_IMPLEMENTATION_WARNINGS
-        #warning Using I2CDEV_BUILTIN_NBWIRE implementation may adversely affect interrupt detection.
-        #warning This I2Cdev implementation does not support:
-        #warning - Repeated starts conditions
-    #endif
+#elif (I2CDEV_IMPLEMENTATION == I2CDEV_BUILTIN_NBWIRE)
 
-    // NBWire implementation based heavily on code by Gene Knight <Gene@Telobot.com>
-    // Originally posted on the Arduino forum at http://arduino.cc/forum/index.php/topic,70705.0.html
-    // Originally offered to the i2cdevlib project at http://arduino.cc/forum/index.php/topic,68210.30.html
-    TwoWire Wire;
+#ifdef I2CDEV_IMPLEMENTATION_WARNINGS
+#warning 'Using I2CDEV_BUILTIN_NBWIRE implementation may adversely affect interrupt detection.'
+#warning 'This I2Cdev implementation does not support:'
+#warning '- Repeated starts conditions'
+#endif	/* I2CDEV_IMPLEMENTATION_WARNINGS */
 
-#endif
+// NBWire implementation based heavily on code by Gene Knight <Gene@Telobot.com>
+// Originally posted on the Arduino forum at http://arduino.cc/forum/index.php/topic,70705.0.html
+// Originally offered to the i2cdevlib project at http://arduino.cc/forum/index.php/topic,68210.30.html
+TwoWire Wire;
 
-/** Default constructor.
- */
+#endif	/* (I2CDEV_IMPLEMENTATION == I2CDEV_BUILTIN_NBWIRE) */
+
+
+
+/*! \brief Default constructor. */
 I2Cdev::I2Cdev() {
 }
 
@@ -324,120 +326,120 @@ int8_t I2Cdev::readBytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8
  * @return Number of words read (-1 indicates failure)
  */
 int8_t I2Cdev::readWords(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint16_t *data, uint16_t timeout) {
-    #ifdef I2CDEV_SERIAL_DEBUG
-        Serial.print("I2C (0x");
-        Serial.print(devAddr, HEX);
-        Serial.print(") reading ");
-        Serial.print(length, DEC);
-        Serial.print(" words from 0x");
-        Serial.print(regAddr, HEX);
-        Serial.print("...");
-    #endif
+#ifdef I2CDEV_SERIAL_DEBUG
+	Serial.print("I2C (0x");
+	Serial.print(devAddr, HEX);
+	Serial.print(") reading ");
+	Serial.print(length, DEC);
+	Serial.print(" words from 0x");
+	Serial.print(regAddr, HEX);
+	Serial.print("...");
+#endif
 
-    int8_t count = 0;
-    uint32_t t1 = millis();
+	int8_t count = 0;
+	uint32_t t1 = millis();
 
-    #if (I2CDEV_IMPLEMENTATION == I2CDEV_ARDUINO_WIRE)
+#if (I2CDEV_IMPLEMENTATION == I2CDEV_ARDUINO_WIRE)
 
-        #if (ARDUINO < 100)
-            // Arduino v00xx (before v1.0), Wire library
+#if (ARDUINO < 100)
+	// Arduino v00xx (before v1.0), Wire library
 
-            // I2C/TWI subsystem uses internal buffer that breaks with large data requests
-            // so if user requests more than BUFFER_LENGTH bytes, we have to do it in
-            // smaller chunks instead of all at once
-            for (uint8_t k = 0; k < length * 2; k += min(length * 2, BUFFER_LENGTH)) {
-                Wire.beginTransmission(devAddr);
-                Wire.send(regAddr);
-                Wire.endTransmission();
-                Wire.beginTransmission(devAddr);
-                Wire.requestFrom(devAddr, (uint8_t)(length * 2)); // length=words, this wants bytes
-    
-                bool msb = true; // starts with MSB, then LSB
-                for (; Wire.available() && count < length && (timeout == 0 || millis() - t1 < timeout);) {
-                    if (msb) {
-                        // first byte is bits 15-8 (MSb=15)
-                        data[count] = Wire.receive() << 8;
-                    } else {
-                        // second byte is bits 7-0 (LSb=0)
-                        data[count] |= Wire.receive();
-                        #ifdef I2CDEV_SERIAL_DEBUG
-                            Serial.print(data[count], HEX);
-                            if (count + 1 < length) Serial.print(" ");
-                        #endif
-                        count++;
-                    }
-                    msb = !msb;
-                }
+	// I2C/TWI subsystem uses internal buffer that breaks with large data requests
+	// so if user requests more than BUFFER_LENGTH bytes, we have to do it in
+	// smaller chunks instead of all at once
+	for (uint8_t k = 0; k < length * 2; k += min(length * 2, BUFFER_LENGTH)) {
+		Wire.beginTransmission(devAddr);
+		Wire.send(regAddr);
+		Wire.endTransmission();
+		Wire.beginTransmission(devAddr);
+		Wire.requestFrom(devAddr, (uint8_t)(length * 2)); // length=words, this wants bytes
 
-                Wire.endTransmission();
-            }
-        #elif (ARDUINO == 100)
-            // Arduino v1.0.0, Wire library
-            // Adds standardized write() and read() stream methods instead of send() and receive()
-    
-            // I2C/TWI subsystem uses internal buffer that breaks with large data requests
-            // so if user requests more than BUFFER_LENGTH bytes, we have to do it in
-            // smaller chunks instead of all at once
-            for (uint8_t k = 0; k < length * 2; k += min(length * 2, BUFFER_LENGTH)) {
-                Wire.beginTransmission(devAddr);
-                Wire.write(regAddr);
-                Wire.endTransmission();
-                Wire.beginTransmission(devAddr);
-                Wire.requestFrom(devAddr, (uint8_t)(length * 2)); // length=words, this wants bytes
-    
-                bool msb = true; // starts with MSB, then LSB
-                for (; Wire.available() && count < length && (timeout == 0 || millis() - t1 < timeout);) {
-                    if (msb) {
-                        // first byte is bits 15-8 (MSb=15)
-                        data[count] = Wire.read() << 8;
-                    } else {
-                        // second byte is bits 7-0 (LSb=0)
-                        data[count] |= Wire.read();
-                        #ifdef I2CDEV_SERIAL_DEBUG
-                            Serial.print(data[count], HEX);
-                            if (count + 1 < length) Serial.print(" ");
-                        #endif
-                        count++;
-                    }
-                    msb = !msb;
-                }
-        
-                Wire.endTransmission();
-            }
-        #elif (ARDUINO > 100)
-            // Arduino v1.0.1+, Wire library
-            // Adds official support for repeated start condition, yay!
+		bool msb = true; // starts with MSB, then LSB
+		for (; Wire.available() && count < length && (timeout == 0 || millis() - t1 < timeout);) {
+			if (msb) {
+				// first byte is bits 15-8 (MSb=15)
+				data[count] = Wire.receive() << 8;
+			} else {
+				// second byte is bits 7-0 (LSb=0)
+				data[count] |= Wire.receive();
+				#ifdef I2CDEV_SERIAL_DEBUG
+					Serial.print(data[count], HEX);
+					if (count + 1 < length) Serial.print(" ");
+				#endif
+				count++;
+			}
+			msb = !msb;
+		}
 
-            // I2C/TWI subsystem uses internal buffer that breaks with large data requests
-            // so if user requests more than BUFFER_LENGTH bytes, we have to do it in
-            // smaller chunks instead of all at once
-            for (uint8_t k = 0; k < length * 2; k += min(length * 2, BUFFER_LENGTH)) {
-                Wire.beginTransmission(devAddr);
-                Wire.write(regAddr);
-                Wire.endTransmission();
-                Wire.beginTransmission(devAddr);
-                Wire.requestFrom(devAddr, (uint8_t)(length * 2)); // length=words, this wants bytes
-        
-                bool msb = true; // starts with MSB, then LSB
-                for (; Wire.available() && count < length && (timeout == 0 || millis() - t1 < timeout);) {
-                    if (msb) {
-                        // first byte is bits 15-8 (MSb=15)
-                        data[count] = Wire.read() << 8;
-                    } else {
-                        // second byte is bits 7-0 (LSb=0)
-                        data[count] |= Wire.read();
-                        #ifdef I2CDEV_SERIAL_DEBUG
-                            Serial.print(data[count], HEX);
-                            if (count + 1 < length) Serial.print(" ");
-                        #endif
-                        count++;
-                    }
-                    msb = !msb;
-                }
-        
-                Wire.endTransmission();
-            }
-        #endif
+		Wire.endTransmission();
+	}
+#elif (ARDUINO == 100)
+	// Arduino v1.0.0, Wire library
+	// Adds standardized write() and read() stream methods instead of send() and receive()
+
+	// I2C/TWI subsystem uses internal buffer that breaks with large data requests
+	// so if user requests more than BUFFER_LENGTH bytes, we have to do it in
+	// smaller chunks instead of all at once
+	for (uint8_t k = 0; k < length * 2; k += min(length * 2, BUFFER_LENGTH)) {
+		Wire.beginTransmission(devAddr);
+		Wire.write(regAddr);
+		Wire.endTransmission();
+		Wire.beginTransmission(devAddr);
+		Wire.requestFrom(devAddr, (uint8_t)(length * 2)); // length=words, this wants bytes
+
+		bool msb = true; // starts with MSB, then LSB
+		for (; Wire.available() && count < length && (timeout == 0 || millis() - t1 < timeout);) {
+			if (msb) {
+				// first byte is bits 15-8 (MSb=15)
+				data[count] = Wire.read() << 8;
+			} else {
+				// second byte is bits 7-0 (LSb=0)
+				data[count] |= Wire.read();
+				#ifdef I2CDEV_SERIAL_DEBUG
+					Serial.print(data[count], HEX);
+					if (count + 1 < length) Serial.print(" ");
+				#endif
+				count++;
+			}
+			msb = !msb;
+		}
+
+		Wire.endTransmission();
+	}
+#elif (ARDUINO > 100)
+	// Arduino v1.0.1+, Wire library
+	// Adds official support for repeated start condition, yay!
+
+	// I2C/TWI subsystem uses internal buffer that breaks with large data requests
+	// so if user requests more than BUFFER_LENGTH bytes, we have to do it in
+	// smaller chunks instead of all at once
+	for (uint8_t k = 0; k < length * 2; k += min(length * 2, BUFFER_LENGTH)) {
+		Wire.beginTransmission(devAddr);
+		Wire.write(regAddr);
+		Wire.endTransmission();
+		Wire.beginTransmission(devAddr);
+		Wire.requestFrom(devAddr, (uint8_t)(length * 2)); // length=words, this wants bytes
+
+		bool msb = true; // starts with MSB, then LSB
+		for (; Wire.available() && count < length && (timeout == 0 || millis() - t1 < timeout);) {
+			if (msb) {
+				// first byte is bits 15-8 (MSb=15)
+				data[count] = Wire.read() << 8;
+			} else {
+				// second byte is bits 7-0 (LSb=0)
+				data[count] |= Wire.read();
+				#ifdef I2CDEV_SERIAL_DEBUG
+					Serial.print(data[count], HEX);
+					if (count + 1 < length) Serial.print(" ");
+				#endif
+				count++;
+			}
+			msb = !msb;
+		}
+
+		Wire.endTransmission();
+	}
+#endif
 
     #elif (I2CDEV_IMPLEMENTATION == I2CDEV_BUILTIN_FASTWIRE)
 
@@ -467,18 +469,25 @@ int8_t I2Cdev::readWords(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint1
     return count;
 }
 
-/** write a single bit in an 8-bit device register.
- * @param devAddr I2C slave device address
- * @param regAddr Register regAddr to write to
- * @param bitNum Bit position to write (0-7)
- * @param value New bit value to write
- * @return Status of operation (true = success)
+/** 
+ * \brief Write a single bit in an 8-bit device register
+ *
+ * \param[in]	devAddr	I2C slave device address
+ * \param[in]	regAddr	Register regAddr to write to
+ * \param[in]	bitNum	Bit position to write (0-7)
+ * \param[in]	value	New bit value to write
+ *
+ * \return Status of operation
+ * \retval	true	Success
+ * \retval	false	Failure
  */
 bool I2Cdev::writeBit(uint8_t devAddr, uint8_t regAddr, uint8_t bitNum, uint8_t data) {
     uint8_t b;
+
     readByte(devAddr, regAddr, &b);
     b = (data != 0) ? (b | (1 << bitNum)) : (b & ~(1 << bitNum));
-    return writeByte(devAddr, regAddr, b);
+    
+	return (writeByte(devAddr, regAddr, b));
 }
 
 /** write a single bit in a 16-bit device register.

@@ -16,8 +16,8 @@
  *  <http://www.gnu.org/licenses/>.
  *  --------------------------------------------------------------------*/
 
-#ifndef ADAFRUIT_NEOPIXEL_H
-#define ADAFRUIT_NEOPIXEL_H
+#ifndef ADAFRUIT_NEOPIXEL_H_
+#define ADAFRUIT_NEOPIXEL_H_
 
 #if (ARDUINO >= 100)
 #include <Arduino.h>

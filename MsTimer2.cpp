@@ -7,6 +7,9 @@ volatile unsigned long MsTimer2::count;
 volatile char MsTimer2::overflowing;
 volatile unsigned int MsTimer2::tcnt2;
 
+float MsTimer2::tca_freq;
+volatile unsigned int MsTimer2::tca_period;
+
 
 
 void MsTimer2::set(unsigned long ms, void (*f)()) {
@@ -71,30 +74,35 @@ void MsTimer2::set(unsigned long ms, void (*f)()) {
 	}
 #elif (defined(__AVR_ATmega4808__) || defined(__AVR_ATmega4809__))
 	/* enable overflow interrupt */
-	TCA0.SINGLE.INTCTRL = TCA_SINGLE_OVF_bm;
+	TMRCNT.SINGLE.INTCTRL = TCA_SINGLE_OVF_bm;
 
 	/* set "Normal" mode */
-	TCA0.SINGLE.CTRLB = TCA_SINGLE_WGMODE_NORMAL_gc;
+	TMRCNT.SINGLE.CTRLB = TCA_SINGLE_WGMODE_NORMAL_gc;
 
 	/* disable event counting */
-	TCA0.SINGLE.EVCTRL &= ~(TCA_SINGLE_CNTEI_bm);
+	TMRCNT.SINGLE.EVCTRL &= ~(TCA_SINGLE_CNTEI_bm);
 
 	/* set the prescaler */
 	if ((F_CPU >= 1000000UL) && (F_CPU <= 16000000UL)) {
-		TCA.SINGLE.CTRLA = TCA_SINGLE_CLKSEL_DIV64_gc;
+		TMRCNT.SINGLE.CTRLA = TCA_SINGLE_CLKSEL_DIV64_gc;
 		prescaler = 64.0;
 	} else if (F_CPU < 1000000UL) {
-		TCA.SINGLE.CTRLA = TCA_SINGLE_CLKSEL_DIV8_gc;
+		TMRCNT.SINGLE.CTRLA = TCA_SINGLE_CLKSEL_DIV8_gc;
 		prescaler = 8.0;
 	} else { 		
-		TCA.SINGLE.CTRLA = TCA_SINGLE_CLKSEL_DIV128_gc;
-		prescaler = 128.0;
+		TMRCNT.SINGLE.CTRLA = TCA_SINGLE_CLKSEL_DIV256_gc;
+		prescaler = 256.0;
 	}
 
 #endif
 
+#if (defined(__AVR_ATmega4808__) || defined(__AVR_ATmega4809__))
+	tca_freq = (float)F_CPU / prescaler;
+	tca_period = (uint16_t)(((float)ms * 0.001 * (float)F_CPU) / prescaler);
+#else
 	/* Calculate TCNT2 (timer period register value) */
 	tcnt2 = 256 - (int)((float)F_CPU * 0.001 / prescaler);
+#endif
 
 	if (ms == 0) {
 		msecs = 1;
@@ -119,6 +127,9 @@ void MsTimer2::start() {
 	TCNT2 = tcnt2;
 	TIMSK |= (1 << TOIE2);
 #elif (defined(__AVR_ATmega4808__) || defined(__AVR_ATmega4809__))
+	/* start TMRCNT */
+	TMRCNT.SINGLE.PER = tca_period;
+	TMRCNT.SINGLE.CTRLA |= TCA_SINGLE_ENABLE_bm;
 #endif
 }
 
@@ -130,9 +141,16 @@ void MsTimer2::stop() {
 #elif defined(__AVR_ATmega8__)
 	TIMSK &= ~(1 << TOIE2);
 #elif (defined(__AVR_ATmega4808__) || defined(__AVR_ATmega4809__))
+	/* stop TMRCNT */
+	TMRCNT.SINGLE.CTRLA &= ~(TCA_SINGLE_ENABLE_bm);
 #endif
 }
 
+#if (defined(__AVR_ATmega4808__) || defined(__AVR_ATmega4809__))
+void MsTimer2::_overflow() {
+	(*func)();
+}
+#else
 void MsTimer2::_overflow() {
 	count += 1;
 
@@ -143,7 +161,7 @@ void MsTimer2::_overflow() {
 		overflowing = 0;
 	}
 }
-
+#endif
 
 #if (defined(__AVR_ATmega168__) || defined(__AVR_ATmega48__) || defined(__AVR_ATmega88__) || defined(__AVR_ATmega328P__) || defined(__AVR_ATmega1280__) || defined(__AVR_ATmega128__) || defined(__AVR_ATmega8__))
 /**
@@ -162,7 +180,10 @@ ISR(TIMER2_OVF_vect) {
 }
 
 #elif (defined(__AVR_ATmega4808__) || defined(__AVR_ATmega4809__))
-ISR(TCA0_OVF_vect) {
+ISR(TMRCNT_OVF_vect) {
+	/* Handle TMRCNT overflow */
+	TMRCNT.SINGLE.INTFLAGS = TCA_SINGLE_OVF_bm;
+
 	MsTimer2::_overflow();
 }
 

@@ -192,7 +192,7 @@ void obstacleAvoidanceMode() {
 	unsigned int super_max = 400;
 
 	if (left_is_obstacle && right_is_obstacle) {
-		if ((distance_value >= distance_min) && (distance_max <= distance_max)) {
+		if ((distance_value >= distance_min) && (distance_value <= distance_max)) {
 			if (turn_count >= 0) {
 				motion_mode = TURNRIGHT;
 				rgb.flashYellowColorRight();

@@ -13,3 +13,6 @@
 ## IDE-related FILES ##
 
 .vscode/
+
+## PlatformIO-related FILES ##
+.pio

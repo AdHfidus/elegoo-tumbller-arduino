@@ -6,7 +6,9 @@
  * @LastEditors: Please set LastEditors
  */
 
-#include "MsTimer2.h"
+#ifndef BALANCECAR_H
+#define BALANCECAR_H
+
 #include "KalmanFilter.h"
 #include "I2Cdev.h"
 //#include "MPU6050_6Axis_MotionApps20.h"
@@ -196,3 +198,5 @@ void carInitialize() {
 	MsTimer2::set(5, balanceCar);
 	MsTimer2::start();
 }
+
+#endif // BALANCECAR_H

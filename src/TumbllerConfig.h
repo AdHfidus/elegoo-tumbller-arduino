@@ -8,7 +8,7 @@
 
 
 #if !defined(SERIAL_BAUDRATE)
-#define SERIAL_BAUDRATE (9600)
+#define SERIAL_BAUDRATE (115200)
 #endif
 
 

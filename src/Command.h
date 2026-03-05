@@ -59,13 +59,7 @@ bool getKeyValue() {
 
 void keyInit() {
 	pinMode(KEY_MODE, INPUT_PULLUP);
-#if defined(__AVR_ATmega328P__)
-	attachPinChangeInterrupt(KEY_MODE, keyValue, FALLING);
-#elif defined(__AVR_ATmega4809__)
 	attachInterrupt(digitalPinToInterrupt(KEY_MODE), keyValue, FALLING);
-#else
-#error 'need to set up interrupt for mode key in Command.h file'
-#endif
 }
 
 bool getBluetoothData() {

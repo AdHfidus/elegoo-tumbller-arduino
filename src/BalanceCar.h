@@ -184,13 +184,7 @@ void carInitialize() {
 
 	/* configure interrupts */
 	attachInterrupt(digitalPinToInterrupt(ENCODER_LEFT_A_PIN), encoderCountLeftA, CHANGE);
-#if defined(__AVR_ATmega328P__)
-	attachPinChangeInterrupt(ENCODER_RIGHT_A_PIN, encoderCountRightA, CHANGE);
-#elif defined(__AVR_ATmega4809__)
 	attachInterrupt(digitalPinToInterrupt(ENCODER_RIGHT_A_PIN), encoderCountRightA, CHANGE);
-#else
-#error 'need to set up interrupt for right-side encoder, pin A in BalanceCar.h file'
-#endif
 
 	/* configure timer */
 	MsTimer2::set(5, balanceCar);

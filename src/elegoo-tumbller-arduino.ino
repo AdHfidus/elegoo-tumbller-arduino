@@ -9,9 +9,6 @@
 #include "TumbllerConfig.h"
 
 #include <Arduino.h>
-#if defined(NEED_PIN_CHANGE_INTERRUPT)
-#include "PinChangeInt.h"
-#endif
 #include "Pins.h"
 #include "mode.h"
 #include "Command.h"

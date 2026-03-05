@@ -2,6 +2,11 @@
  * \file Command.h
  */
 
+#ifndef COMMAND_H
+#define COMMAND_H
+
+#include "factored_interrupts.h"
+
 char key_value = '\0';
 char key_flag = '\0';
 char key_mode = 0;
@@ -59,9 +64,12 @@ bool getKeyValue() {
 
 void keyInit() {
 	pinMode(KEY_MODE, INPUT_PULLUP);
+	factored_attach_pin_change_interrupt(KEY_MODE, keyValue, FALLING);
 #if defined(__AVR_ATmega328P__)
-	attachPinChangeInterrupt(KEY_MODE, keyValue, FALLING);
-#elif defined(__AVR_ATmega4809__)
+	
+#elif defined(__AVR_ATmega4809__) 
+	attachInterrupt(digitalPinToInterrupt(KEY_MODE), keyValue, FALLING);
+#elif defined(ARDUINO_ARCH_RENESAS) 
 	attachInterrupt(digitalPinToInterrupt(KEY_MODE), keyValue, FALLING);
 #else
 #error 'need to set up interrupt for mode key in Command.h file'
@@ -125,3 +133,5 @@ bool getBluetoothData() {
 
 	return (false);
 }
+
+#endif

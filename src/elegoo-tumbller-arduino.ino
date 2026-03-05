@@ -373,38 +373,63 @@ void keyEventHandle() {
 
 void setup() {
 	Serial.begin(SERIAL_BAUDRATE);
+
 #ifdef DBG
 	Debug.setDebugOutputStream(&Serial);
 	Debug.setDebugLevel(DBG_VERBOSE);
 	Debug.timestampOn();
 
-	while (!Serial) {
-		/* wait... */
-	}
-	delay(2500);
+	// DEBUG_VERBOSE("--- Tumbller v%d.%d.%d ---", VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH);
 
-	DEBUG_VERBOSE("--- Tumbller v%d.%d.%d ---", VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH);
+	// while (!Serial) {
+	// 	/* wait... */
+	// }
+	// delay(2500);
+	DEBUG_VERBOSE("pre setup");
+
+	// DEBUG_VERBOSE("--- Tumbller v%d.%d.%d ---", VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH);
 #endif
+	DEBUG_VERBOSE("start setup");
+	
+	#if 0
 	ultrasonicInit();
+	#endif
+	DEBUG_VERBOSE("Ultrasonic init done");
+	#if 0
 	keyInit();
+	DEBUG_VERBOSE("Key init done");
 	rgb.initialize();
+	DEBUG_VERBOSE("RGB init done");
 	voltageInit();
+	DEBUG_VERBOSE("Voltage init done");
 	start_prev_time = millis();
 	carInitialize();
+#endif
 	DEBUG_VERBOSE("Init done");
 }
 
 
 void loop() {
+	while (1) ;
+
+
+	Serial.write('1');
 	getKeyValue();
+	Serial.write('2');
 	getBluetoothData();
+	Serial.write('3');
 	keyEventHandle();
+	Serial.write('4');
 	getDistance();
 	voltageMeasure();
+	Serial.write('5');
 	setMotionState();
 	functionMode();
+	Serial.write('6');
 	checkObstacle();
+	Serial.write('7');
 	rgb.blink(100);
+	Serial.write('8');
 	
 	static unsigned long print_time;
 	if (millis() - print_time > 100) {

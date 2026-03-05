@@ -383,8 +383,7 @@ void keyEventHandle() {
 void setup() {
 	Serial.begin(SERIAL_BAUDRATE);
 
-    while (!Serial) { } // Wait for Serial Monitor (optional)
-
+    // print out the reset cause for debugging purposes
     Serial.print("Reset cause: ");
 	Serial.print(resetCause, BIN);
 	if (resetCause & _BV(PORF))  Serial.print("Power-on ");
@@ -399,23 +398,11 @@ void setup() {
 	Debug.setDebugLevel(DBG_VERBOSE);
 	Debug.timestampOn();
 
-	// DEBUG_VERBOSE("--- Tumbller v%d.%d.%d ---", VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH);
-
-	// while (!Serial) {
-	// 	/* wait... */
-	// }
-	// delay(2500);
-	DEBUG_VERBOSE("pre setup");
-
-	// DEBUG_VERBOSE("--- Tumbller v%d.%d.%d ---", VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH);
+	DEBUG_VERBOSE("--- Tumbller v%d.%d.%d ---", VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH);
 #endif
-	DEBUG_VERBOSE("start setup");
 	
-	#if 0
 	ultrasonicInit();
-	#endif
 	DEBUG_VERBOSE("Ultrasonic init done");
-	#if 0
 	keyInit();
 	DEBUG_VERBOSE("Key init done");
 	rgb.initialize();
@@ -424,15 +411,11 @@ void setup() {
 	DEBUG_VERBOSE("Voltage init done");
 	start_prev_time = millis();
 	carInitialize();
-#endif
-	DEBUG_VERBOSE("Init done");
+	Serial.println("Init done");
 }
 
 
 void loop() {
-	while (1) ;
-
-
 	Serial.write('1');
 	getKeyValue();
 	Serial.write('2');

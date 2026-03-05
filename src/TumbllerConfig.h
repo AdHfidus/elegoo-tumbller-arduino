@@ -12,7 +12,7 @@
 #endif
 
 
-#define DBG
+#define DBG yes
 
 
 #if !defined(__AVR_ATmega4809__)

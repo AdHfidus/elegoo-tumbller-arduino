@@ -402,37 +402,24 @@ void setup() {
 #endif
 	
 	ultrasonicInit();
-	DEBUG_VERBOSE("Ultrasonic init done");
 	keyInit();
-	DEBUG_VERBOSE("Key init done");
 	rgb.initialize();
-	DEBUG_VERBOSE("RGB init done");
 	voltageInit();
-	DEBUG_VERBOSE("Voltage init done");
 	start_prev_time = millis();
 	carInitialize();
-	Serial.println("Init done");
 }
 
 
 void loop() {
-	Serial.write('1');
 	getKeyValue();
-	Serial.write('2');
 	getBluetoothData();
-	Serial.write('3');
 	keyEventHandle();
-	Serial.write('4');
 	getDistance();
 	voltageMeasure();
-	Serial.write('5');
 	setMotionState();
 	functionMode();
-	Serial.write('6');
 	checkObstacle();
-	Serial.write('7');
 	rgb.blink(100);
-	Serial.write('8');
 	
 	static unsigned long print_time;
 	if (millis() - print_time > 100) {

@@ -20,6 +20,18 @@
 #include "Arduino_DebugUtils.h"
 
 
+// Variable to store reset cause
+uint8_t resetCause __attribute__((section(".noinit")));
+
+// Function to capture MCUSR before it's cleared
+void getResetCause(void) __attribute__((naked, section(".init3")));
+void getResetCause(void) {
+    resetCause = MCUSR; // Save the reset cause
+    MCUSR = 0;          // Clear all reset flags
+}
+
+
+
 unsigned long start_prev_time = 0;
 boolean carInitialize_en = true;
 
@@ -370,6 +382,17 @@ void keyEventHandle() {
 
 void setup() {
 	Serial.begin(SERIAL_BAUDRATE);
+
+    while (!Serial) { } // Wait for Serial Monitor (optional)
+
+    Serial.print("Reset cause: ");
+	Serial.print(resetCause, BIN);
+	if (resetCause & _BV(PORF))  Serial.print("Power-on ");
+    if (resetCause & _BV(EXTRF)) Serial.print("External ");
+    if (resetCause & _BV(BORF))  Serial.print("Brown-out ");
+    if (resetCause & _BV(WDRF))  Serial.print("Watchdog ");
+    if (resetCause == 0)         Serial.print("Unknown");
+	Serial.println();
 
 #ifdef DBG
 	Debug.setDebugOutputStream(&Serial);
